@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hey Banco - Portal Web</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&display=swap');
+
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-panel: #171717;
+            --bg-elevated: #262626;
+            --primary: #ffffff;
+            --text-muted: #a3a3a3;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --sidebar-width: 260px;
+            --card-gradient: linear-gradient(135deg, #1f2937 0%, #000000 100%);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--primary);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-dark);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; transition: opacity 0.4s ease;
+        }
+
+        .login-box {
+            background-color: var(--bg-panel); padding: 3rem 2.5rem;
+            border-radius: 20px; border: 1px solid #333;
+            width: 100%; max-width: 360px; text-align: center;
+        }
+
+        .login-box h1 { margin-top: 0; font-weight: 800; font-size: 2rem; margin-bottom: 2rem; }
+        .input-group { margin-bottom: 1.5rem; text-align: left; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 0.85rem 1rem; background-color: var(--bg-elevated);
+            border: 1px solid #333; color: white; border-radius: 10px;
+            font-family: 'Inter', sans-serif; box-sizing: border-box; outline: none;
+        }
+        .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+
+        .btn {
+            background-color: var(--accent); color: white; border: none;
+            padding: 1rem; width: 100%; border-radius: 10px; font-weight: 600;
+            font-size: 1rem; cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover { background-color: var(--accent-hover); }
+        #login-error { color: var(--danger); font-size: 0.85rem; margin-top: 1rem; display: none; }
+
+        /* --- APP LAYOUT --- */
+        #app-screen { display: none; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
+        
+        .sidebar {
+            width: var(--sidebar-width); background-color: var(--bg-panel);
+            border-right: 1px solid #262626; display: flex; flex-direction: column;
+            padding: 2rem 1rem; box-sizing: border-box; height: 100%;
+        }
+        
+        .brand { font-size: 1.5rem; font-weight: 800; margin-bottom: 3rem; padding-left: 1rem; }
+        
+        .nav-menu { list-style: none; padding: 0; margin: 0; flex: 1; }
+        .nav-item {
+            padding: 1rem; border-radius: 10px; cursor: pointer;
+            color: var(--text-muted); font-weight: 500; margin-bottom: 0.5rem;
+            display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        .nav-item:hover { background-color: var(--bg-elevated); color: var(--primary); }
+        .nav-item.active { background-color: var(--accent); color: white; }
+
+        .main-content {
+            flex: 1; overflow-y: auto; padding: 2rem 3rem; box-sizing: border-box;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; border-bottom: 1px solid #262626; padding-bottom: 1rem;
+        }
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; background-color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* --- PANELS & GRIDS --- */
+        .section-panel { display: none; animation: fadeIn 0.3s ease; }
+        .section-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        @media(min-width: 1024px) { .grid-2 { grid-template-columns: 350px 1fr; } }
+        
+        .panel { background-color: var(--bg-panel); border-radius: 20px; padding: 1.5rem; border: 1px solid #262626; margin-bottom: 1.5rem; }
+        .panel-title { font-size: 1.1rem; font-weight: 600; margin-top: 0; margin-bottom: 1.5rem; color: var(--text-muted); }
+
+        /* --- TARJETA --- */
+        .credit-card {
+            background: var(--card-gradient); border-radius: 16px; padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); margin-bottom: 1.5rem;
+        }
+        .card-chip { width: 40px; height: 30px; background: linear-gradient(135deg, #d4af37, #aa8222); border-radius: 5px; margin-bottom: 1rem; }
+        .card-balance-label { font-size: 0.85rem; color: #a3a3a3; }
+        .card-balance { font-size: 2.2rem; font-weight: 800; margin: 0.5rem 0; }
+        .card-details { display: flex; justify-content: space-between; font-family: monospace; font-size: 1.1rem; color: #d4d4d4; margin-top: 1.5rem; }
+
+        /* --- GUARDADITO --- */
+        .guardadito { background-color: var(--bg-elevated); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .guardadito-header h3 { margin: 0; font-size: 1.1rem; }
+        .meta-name { font-size: 0.9rem; color: var(--accent); font-weight: 600; margin-top: 0.5rem; display: block; }
+        .progress-container { background-color: #333; border-radius: 10px; height: 10px; margin: 1rem 0; overflow: hidden; }
+        .progress-bar { background-color: var(--success); height: 100%; transition: width 0.5s ease; }
+        .guardadito-amounts { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); }
+        .btn-small { background-color: #333; padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 8px; margin-top: 10px; cursor: pointer; border: none; color: white; width: 100%; transition: 0.2s;}
+        .btn-small:hover { background-color: #444; }
+
+        /* --- LISTAS DE HISTORIAL --- */
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #262626; }
+        .history-item:last-child { border-bottom: none; }
+        .history-info strong { display: block; font-size: 1rem; }
+        .history-info small { color: var(--text-muted); font-size: 0.85rem; }
+        .val-positive { color: var(--success); font-weight: 600; }
+        .val-negative { color: var(--primary); font-weight: 600; }
+
+        .flex-row { display: flex; gap: 1rem; }
+        .flex-row .input-group { flex: 1; }
+
+        #alert-box { padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; display: none; font-weight: 600; text-align: center; }
+        .alert-success { background-color: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid var(--success); }
+        .alert-error { background-color: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+
+        /* --- ESTADOS DE CUENTA --- */
+        .statement-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background-color: var(--bg-elevated); border-radius: 10px; margin-bottom: 1rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; transition: 0.2s;}
+        .btn-outline:hover { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Hey Banco</h1>
+            <div class="input-group">
+                <label>Usuario</label>
+                <input type="text" id="username" placeholder="Ingresa tu usuario">
+            </div>
+            <div class="input-group">
+                <label>Contraseña</label>
+                <input type="password" id="password" placeholder="••••••••">
+            </div>
+            <button class="btn" onclick="iniciarSesion()">Iniciar Sesión</button>
+            <p id="login-error">Credenciales incorrectas.</p>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL -->
+    <div id="app-screen">
+        
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="brand">Hey Banco</div>
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="navTo('inicio', this)">🏠 Inicio</li>
+                <li class="nav-item" onclick="navTo('transferencias', this)">💸 Transferencias</li>
+                <li class="nav-item" onclick="navTo('servicios', this)">📄 Pago de Servicios</li>
+                <li class="nav-item" onclick="navTo('recargas', this)">📱 Recargas</li>
+                <li class="nav-item" onclick="navTo('estados', this)">📊 Estados de Cuenta</li>
+                <li class="nav-item" style="margin-top: auto; color: var(--danger);" onclick="location.reload()">🚪 Cerrar Sesión</li>
+            </ul>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <div class="header">
+                <h2 id="page-title">Resumen de Cuenta</h2>
+                <div class="user-profile">
+                    <span style="color: var(--text-muted);">Hola,</span>
+                    <strong>Emi</strong>
+                    <div class="avatar">E</div>
+                </div>
+            </div>
+
+            <div id="alert-box"></div>
+
+            <!-- SECCIÓN: INICIO -->
+            <div id="sec-inicio" class="section-panel active">
+                <div class="grid-2">
+                    <div class="column">
+                        <div class="credit-card">
+                            <div class="card-chip"></div>
+                            <div class="card-balance-label">Balance Disponible</div>
+                            <div class="card-balance">$<span id="ui-balance">0.00</span></div>
+                            <div class="card-details">
+                                <span>**** **** **** 4092</span>
+                                <span>HEY</span>
+                            </div>
+                        </div>
+
+                        <div class="guardadito">
+                            <div class="guardadito-header"><h3>📦 Mi Guardadito</h3></div>
+                            <span class="meta-name">Guardadito</span>
+                            <div class="progress-container"><div class="progress-bar" id="guardadito-bar"></div></div>
+                            <div class="guardadito-amounts">
+                                <span>$<span id="ui-guardadito-actual">0.00</span></span>
+                                <span>Meta: $<span id="ui-guardadito-meta">10,000.00</span></span>
+                            </div>
+                            <button class="btn-small" onclick="abonarGuardadito()">Abonar $500 desde cuenta</button>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="panel">
+                            <h3 class="panel-title">Últimos Movimientos</h3>
+                            <ul class="history-list" id="ui-history"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: TRANSFERENCIAS -->
+            <div id="sec-transferencias" class="section-panel">
+                <div class="panel" style="max-width: 600px;">
+                    <h3 class="panel-title">Enviar Dinero</h3>
+                    <div class="input-group">
+                        <label>Cuenta Destino (CLABE o Tarjeta)</label>
+                        <input type="text" id="t-dest" placeholder="0000 0000 0000 0000">
+                    </div>
+                    <div class="input-group">
+                        <label>Beneficiario</label>
+                        <input type="text" id="t-nombre" placeholder="Nombre de quien recibe">
+                    </div>
+                    <div class="flex-row">
+                        <div class="input-group">
+                            <label>Concepto</label>
+                            <input type="text" id="t-concepto" placeholder="Ej. Pago renta">
+                        </div>
+                        <div class="input-group">
+                            <label>Monto (MXN)</label>
+                            <input type="number" id="t-monto" placeholder="0.00">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="ejecutarOperacion('transferencia')">Transferir Fondos</button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: SERVICIOS -->
+            <div id="sec-servicios" class="section-panel">
+                <div class="panel" style="max-width: 600px;">
+                    <h3 class="panel-title">Pago de Servicios</h3>
+                    <div class="input-group">
+                        <label>Selecciona el servicio</label>
+                        <select id="s-empresa">
+                            <option value="CFE">CFE</option>
+                            <option value="Aguakan">Aguakan</option>
+                            <option value="Telmex">Telmex / Infinitum</option>
+                            <option value="Izzi">Izzi</option>
+                            <option value="Totalplay">Totalplay</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Número de Referencia / Contrato</label>
+                        <input type="text" id="s-ref" placeholder="Ingresa los dígitos de tu recibo">
+                    </div>
+                    <div class="input-group">
+                        <label>Monto a Pagar (MXN)</label>
+                        <input type="number" id="s-monto" placeholder="0.00">
+                    </div>
+                    <button class="btn" onclick="ejecutarOperacion('servicio')">Pagar Servicio</button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: RECARGAS -->
+            <div id="sec-recargas" class="section-panel">
+                <div class="panel" style="max-width: 600px;">
+                    <h3 class="panel-title">Recarga de Tiempo Aire</h3>
+                    <div class="input-group">
+                        <label>Compañía Telefónica</label>
+                        <select id="r-empresa">
+                            <option value="Telcel">Telcel</option>
+                            <option value="AT&T">AT&T</option>
+                            <option value="Movistar">Movistar</option>
+                            <option value="Bait">Bait</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Número de Teléfono a 10 dígitos</label>
+                        <input type="text" id="r-num" placeholder="000 000 0000" maxlength="10">
+                    </div>
+                    <div class="input-group">
+                        <label>Paquete / Monto</label>
+                        <select id="r-monto">
+                            <option value="50">Recarga $50</option>
+                            <option value="100">Recarga $100</option>
+                            <option value="150">Recarga $150</option>
+                            <option value="200">Recarga $200</option>
+                            <option value="500">Recarga $500</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="ejecutarOperacion('recarga')">Comprar Recarga</button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: ESTADOS DE CUENTA -->
+            <div id="sec-estados" class="section-panel">
+                <div class="panel">
+                    <h3 class="panel-title">Documentos Fiscales</h3>
+                    <div class="statement-item">
+                        <div><strong>Abril 2026</strong><br><small>Corte al 30 de Abril</small></div>
+                        <button class="btn-outline" onclick="descargarPDF('Abril')">Descargar PDF</button>
+                    </div>
+                    <div class="statement-item">
+                        <div><strong>Marzo 2026</strong><br><small>Corte al 31 de Marzo</small></div>
+                        <button class="btn-outline" onclick="descargarPDF('Marzo')">Descargar PDF</button>
+                    </div>
+                    <div class="statement-item">
+                        <div><strong>Febrero 2026</strong><br><small>Corte al 28 de Febrero</small></div>
+                        <button class="btn-outline" onclick="descargarPDF('Febrero')">Descargar PDF</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS LOCAL SIMULADA ---
+        let db = {
+            balance: 32,484.20,
+            guardadito: { actual: 4500.00, meta: 10000.00 },
+            movimientos: [
+                { id: 1, tipo: 'gasto', concepto: 'OXXO TULUM CNQ', monto: 145.50, fecha: '20 May' },
+                { id: 2, tipo: 'gasto', concepto: 'OXXO GAS KUKULCAN CANCUN', monto: 850.00, fecha: '21 May' },
+                { id: 3, tipo: 'ingreso', concepto: 'Liquidación Mercado Pago', monto: 5400.00, fecha: '22 May' },
+                { id: 4, tipo: 'gasto', concepto: 'Chedraui Cancún', monto: 1250.00, fecha: 'Ayer' },
+                { id: 5, tipo: 'gasto', concepto: 'Pago Aguakan', monto: 380.00, fecha: 'Hoy' }
+            ]
+        };
+
+        // --- FUNCIONES DE INTERFAZ ---
+        function iniciarSesion() {
+            if (document.getElementById('username').value === 'HeyEmi10' && document.getElementById('password').value === 'Emipro12') {
+                document.getElementById('login-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('login-screen').style.display = 'none';
+                    const app = document.getElementById('app-screen');
+                    app.style.display = 'flex';
+                    void app.offsetWidth; 
+                    app.style.opacity = '1';
+                    actualizarUI();
+                }, 400);
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        }
+        document.getElementById('password').addEventListener('keypress', e => { if (e.key === 'Enter') iniciarSesion(); });
+
+        function navTo(section, element) {
+            // Actualizar menú activo
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Ocultar todas las secciones
+            document.querySelectorAll('.section-panel').forEach(el => el.classList.remove('active'));
+            
+            // Mostrar la seleccionada
+            document.getElementById(`sec-${section}`).classList.add('active');
+            
+            // Cambiar título
+            const titles = {
+                'inicio': 'Resumen de Cuenta', 'transferencias': 'Transferencias SPEI',
+                'servicios': 'Pago de Servicios', 'recargas': 'Recargas Telefónicas', 'estados': 'Estados de Cuenta'
+            };
+            document.getElementById('page-title').textContent = titles[section];
+        }
+
+        const formatMoney = (amount) => parseFloat(amount).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alert-box');
+            box.textContent = msg;
+            box.className = `alert-${type}`;
+            box.style.display = 'block';
+            setTimeout(() => box.style.display = 'none', 4000);
+        }
+
+        function actualizarUI() {
+            document.getElementById('ui-balance').textContent = formatMoney(db.balance);
+            document.getElementById('ui-guardadito-actual').textContent = formatMoney(db.guardadito.actual);
+            document.getElementById('ui-guardadito-meta').textContent = formatMoney(db.guardadito.meta);
+            document.getElementById('guardadito-bar').style.width = `${Math.min((db.guardadito.actual / db.guardadito.meta) * 100, 100)}%`;
+
+            const hist = document.getElementById('ui-history');
+            hist.innerHTML = '';
+            [...db.movimientos].reverse().slice(0, 8).forEach(mov => {
+                const isGasto = mov.tipo === 'gasto';
+                hist.innerHTML += `
+                    <li class="history-item">
+                        <div class="history-info">
+                            <strong>${mov.concepto}</strong>
+                            <small>${mov.fecha}</small>
+                        </div>
+                        <div class="${isGasto ? 'val-negative' : 'val-positive'}">
+                            ${isGasto ? '-' : '+'}$${formatMoney(mov.monto)}
+                        </div>
+                    </li>
+                `;
+            });
+        }
+
+        // --- LÓGICA DE TRANSACCIONES ---
+        function registrarGasto(concepto, monto, msjExito) {
+            if (monto <= 0 || isNaN(monto)) return showAlert('Ingresa un monto válido.', 'error');
+            if (monto > db.balance) return showAlert('Fondos insuficientes.', 'error');
+
+            db.balance -= monto;
+            db.movimientos.push({ id: Date.now(), tipo: 'gasto', concepto: concepto, monto: monto, fecha: 'Justo ahora' });
+            
+            showAlert(msjExito, 'success');
+            actualizarUI();
+        }
+
+        function ejecutarOperacion(tipo) {
+            if (tipo === 'transferencia') {
+                const dest = document.getElementById('t-dest').value;
+                const conc = document.getElementById('t-concepto').value;
+                const monto = parseFloat(document.getElementById('t-monto').value);
+                if(!dest || !conc) return showAlert('Completa todos los campos.', 'error');
+                registrarGasto(`SPEI a ${dest.slice(-4)} - ${conc}`, monto, 'Transferencia SPEI enviada exitosamente.');
+                document.querySelectorAll('#sec-transferencias input').forEach(inpt => inpt.value = '');
+            } 
+            else if (tipo === 'servicio') {
+                const emp = document.getElementById('s-empresa').value;
+                const ref = document.getElementById('s-ref').value;
+                const monto = parseFloat(document.getElementById('s-monto').value);
+                if(!ref) return showAlert('Ingresa el número de referencia.', 'error');
+                registrarGasto(`Pago ${emp} Ref:${ref.slice(-4)}`, monto, `Pago de servicio a ${emp} procesado.`);
+                document.querySelectorAll('#sec-servicios input').forEach(inpt => inpt.value = '');
+            }
+            else if (tipo === 'recarga') {
+                const emp = document.getElementById('r-empresa').value;
+                const num = document.getElementById('r-num').value;
+                const monto = parseFloat(document.getElementById('r-monto').value);
+                if(num.length !== 10) return showAlert('El número debe tener 10 dígitos.', 'error');
+                registrarGasto(`Recarga ${emp} al ${num}`, monto, `Recarga Telcel/AT&T/Movistar aplicada.`);
+                document.getElementById('r-num').value = '';
+            }
+        }
+
+        function abonarGuardadito() {
+            const abono = 500;
+            if (db.balance < abono) return showAlert('Saldo insuficiente para abonar.', 'error');
+            db.balance -= abono;
+            db.guardadito.actual += abono;
+            db.movimientos.push({ id: Date.now(), tipo: 'gasto', concepto: 'Abono Guardadito Remodelación', monto: abono, fecha: 'Justo ahora' });
+            showAlert('Abono registrado en tu Guardadito.', 'success');
+            actualizarUI();
+        }
+
+        function descargarPDF(mes) {
+            showAlert(`Generando estado de cuenta de ${mes} 2026. La descarga comenzará en breve...`, 'success');
+        }
+    </script>
+</body>
+</html>
